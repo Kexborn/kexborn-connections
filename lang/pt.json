@@ -77,5 +77,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "Estilo dos Nós da Árvore",
+  "KEXBORN.SettingsNodeStyleHint": "Escolha como os personagens são exibidos na Árvore de Conexões: círculos clássicos ou cartões.",
+  "KEXBORN.NodeStyleCircle": "Círculos (Retrato com nome abaixo)",
+  "KEXBORN.NodeStyleCard": "Cartões (Retrato à esquerda, nome à direita)",
+
+  "KEXBORN.ModuleVersion": "Versão do módulo",
+  "KEXBORN.InfoEmailHint": "para relatórios de bugs, sugestões e feedback",
+  "KEXBORN.InfoBoostyHint": "apoiar o desenvolvimento no Boosty",
+  "KEXBORN.InfoReadmeError": "O arquivo README_LANGUAGES.txt não foi encontrado na pasta do módulo."
 }

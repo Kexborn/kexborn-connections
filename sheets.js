@@ -13,8 +13,7 @@ export class BoardSheet extends BaseActorSheet {
             zoom: 1,
             selectedNodes: []
         };
-        this.undoStack = [];
-        this.redoStack = [];
+        this._wasDragging = false;
     }
 
     static get defaultOptions() { 
@@ -28,21 +27,14 @@ export class BoardSheet extends BaseActorSheet {
         }); 
     }
 
-    _saveUndoState() {
-        this.undoStack.push({
-            nodes: foundry.utils.deepClone(this.actor.system.nodes || []),
-            connections: foundry.utils.deepClone(this.actor.system.connections || [])
-        });
-        if (this.undoStack.length > 50) this.undoStack.shift();
-        this.redoStack = [];
-    }
-
     async getData() { 
         const context = await super.getData(); 
         context.system = this.actor.system; 
         context.isEditable = this.isEditable;
         
         context.theme = game.settings.get("kexborn-connections", "theme") || "dnd-dark";
+        context.nodeStyle = this.actor.getFlag("kexborn-connections", "nodeStyle") || "circle";
+        context.isCardStyle = context.nodeStyle === "card";
         context.isLocked = this.actor.getFlag("kexborn-connections", "sheetLocked") ?? true;
 
         context.boardNodes = (this.actor.system.nodes || []).map(n => {
@@ -52,6 +44,7 @@ export class BoardSheet extends BaseActorSheet {
             const isJointLegacy = n.type === "joint";
             const isJoint = isJointV || isJointH || isJointLegacy;
             const isRecord = n.type === "record";
+            const isScene = n.type === "scene";
 
             return {
                 ...n,
@@ -61,6 +54,7 @@ export class BoardSheet extends BaseActorSheet {
                 isJointLegacy: isJointLegacy,
                 isJoint: isJoint,
                 isRecord: isRecord,
+                isScene: isScene,
                 isActorLike: !isGroup && !isJoint, 
                 bgColor: isGroup ? n.color + "22" : null,
                 halfW: n.width / 2, 
@@ -81,7 +75,23 @@ export class BoardSheet extends BaseActorSheet {
 
         const getIntersectionRadius = (node, angle) => {
             if (node.isJoint) return 8;
-            if (!node.isGroup) return 35; 
+            if (node.isScene) {
+                let hw = 110;
+                let hh = 37;
+                let absCos = Math.abs(Math.cos(angle));
+                let absSin = Math.abs(Math.sin(angle));
+                return Math.min(absCos > 0 ? hw / absCos : Infinity, absSin > 0 ? hh / absSin : Infinity);
+            }
+            if (!node.isGroup) {
+                if (context.isCardStyle) {
+                    let hw = 90;
+                    let hh = 26;
+                    let absCos = Math.abs(Math.cos(angle));
+                    let absSin = Math.abs(Math.sin(angle));
+                    return Math.min(absCos > 0 ? hw / absCos : Infinity, absSin > 0 ? hh / absSin : Infinity);
+                }
+                return 35;
+            }
             let hw = (node.width || 100) / 2; 
             let hh = (node.height || 50) / 2;
             if (node.shape === 'circle') return Math.min(hw, hh);
@@ -146,8 +156,14 @@ export class BoardSheet extends BaseActorSheet {
                     svgPath += `L ${x2} ${y2}`;
                 } else if (c.style === "orthogonal") {
                     if (!source.isJoint && !target.isJoint) {
-                        let midY = (y1 + y2) / 2;
-                        svgPath = `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`;
+                        let sIsH = Math.abs(Math.cos(sAngle)) > 0.5;
+                        if (sIsH) {
+                            let midX = (x1 + x2) / 2;
+                            svgPath = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+                        } else {
+                            let midY = (y1 + y2) / 2;
+                            svgPath = `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`;
+                        }
                     } else {
                         let sMinDist = source.isJoint ? 15 : 0;
                         let tMinDist = target.isJoint ? 15 : 0;
@@ -236,7 +252,6 @@ export class BoardSheet extends BaseActorSheet {
                         callback: async (dHtml) => {
                             n.name = dHtml.find('#record-name').val() || n.name;
                             n.uuid = dHtml.find('#record-text').val();
-                            this._saveUndoState();
                             await this.actor.update({"system.nodes": nodes});
                         }
                     }
@@ -250,6 +265,7 @@ export class BoardSheet extends BaseActorSheet {
         super.activateListeners(html);
         const isLocked = this.actor.getFlag("kexborn-connections", "sheetLocked") ?? true;
         const theme = game.settings.get("kexborn-connections", "theme") || "dnd-dark";
+        const isCardStyle = (this.actor.getFlag("kexborn-connections", "nodeStyle") || "circle") === "card";
 
         const viewport = html.find('.board-viewport');
         const canvas = html.find('.board-canvas');
@@ -257,45 +273,25 @@ export class BoardSheet extends BaseActorSheet {
 
         // КЛИК ПО НАЗВАНИЮ ЗАПИСИ (Доступно наблюдателям для чтения)
         html.find('.record-name').click(async ev => {
+            if (this._wasDragging) {
+                this._wasDragging = false;
+                return;
+            }
             ev.stopPropagation();
             const nodeId = $(ev.currentTarget).closest('.board-node').data("node-id");
             this._openRecordDialog(nodeId, theme, isLocked || !this.isEditable);
         });
 
-        // ГОРЯЧИЕ КЛАВИШИ (Delete, Ctrl+Z, Ctrl+Shift+Z)
+        // ГОРЯЧАЯ КЛАВИША Delete
         html.on("keydown", async (ev) => {
             if (ev.key === "Delete" || ev.key === "Del") {
                 if (!this.isEditable || isLocked) return;
                 if (this.boardState.selectedNodes.length > 0) {
                     const newNodes = this.actor.system.nodes.filter(n => !this.boardState.selectedNodes.includes(n.id));
                     const newConns = (this.actor.system.connections || []).filter(c => !this.boardState.selectedNodes.includes(c.sourceId) && !this.boardState.selectedNodes.includes(c.targetId));
-                    this._saveUndoState();
                     this.boardState.selectedNodes = [];
                     html.find('.board-node').removeClass('selected-node');
                     await this.actor.update({ "system.nodes": newNodes, "system.connections": newConns });
-                }
-            }
-            if (ev.ctrlKey && ev.key.toLowerCase() === "z") {
-                if (!this.isEditable || isLocked) return;
-                ev.preventDefault();
-                if (ev.shiftKey) {
-                    if (this.redoStack && this.redoStack.length > 0) {
-                        const nextState = this.redoStack.pop();
-                        this.undoStack.push({
-                            nodes: foundry.utils.deepClone(this.actor.system.nodes || []),
-                            connections: foundry.utils.deepClone(this.actor.system.connections || [])
-                        });
-                        await this.actor.update({ "system.nodes": nextState.nodes, "system.connections": nextState.connections });
-                    }
-                } else {
-                    if (this.undoStack && this.undoStack.length > 0) {
-                        const prevState = this.undoStack.pop();
-                        this.redoStack.push({
-                            nodes: foundry.utils.deepClone(this.actor.system.nodes || []),
-                            connections: foundry.utils.deepClone(this.actor.system.connections || [])
-                        });
-                        await this.actor.update({ "system.nodes": prevState.nodes, "system.connections": prevState.connections });
-                    }
                 }
             }
         });
@@ -365,19 +361,26 @@ export class BoardSheet extends BaseActorSheet {
             };
         };
 
-        // ОТКРЫТИЕ ПОРТРЕТА - Работает для Наблюдателей без проверки fromUuid
+        // ОТКРЫТИЕ ПОРТРЕТА / КАРТЫ СЦЕНЫ
         html.find('#show-image-btn').click(async ev => {
             ev.stopPropagation();
             const activeNode = html.find('#node-color-picker').data('active-node');
             if (!activeNode) return;
             const nodeData = this.actor.system.nodes.find(n => n.id === activeNode);
-            if (nodeData && nodeData.img) {
-                new ImagePopout(nodeData.img, { title: nodeData.name, uuid: nodeData.uuid || "" }).render(true);
+            if (nodeData) {
+                let imgSrc = nodeData.img;
+                if (nodeData.type === "scene" && nodeData.uuid) {
+                    const doc = await fromUuid(nodeData.uuid);
+                    if (doc?.background?.src) imgSrc = doc.background.src;
+                }
+                if (imgSrc) {
+                    new ImagePopout(imgSrc, { title: nodeData.name, uuid: nodeData.uuid || "" }).render(true);
+                }
             }
             html.find('#node-color-picker').hide();
         });
 
-        // ОТКРЫТИЕ ЛИСТА - Работает для Наблюдателей
+        // ОТКРЫТИЕ ЛИСТА ИЛИ ПЕРЕХОД НА СЦЕНУ
         html.find('#show-sheet-btn').click(async ev => {
             ev.stopPropagation();
             const activeNode = html.find('#node-color-picker').data('active-node');
@@ -386,6 +389,17 @@ export class BoardSheet extends BaseActorSheet {
             
             if (nodeData && nodeData.type === "record") {
                 this._openRecordDialog(nodeData.id, theme, isLocked || !this.isEditable);
+            } else if (nodeData && nodeData.type === "scene" && nodeData.uuid) {
+                const doc = await fromUuid(nodeData.uuid);
+                if (doc) {
+                    if (game.user.isGM || doc.active || doc.testUserPermission?.(game.user, "LIMITED")) {
+                        await doc.view();
+                    } else {
+                        ui.notifications.warn("Нет доступа к этой сцене.");
+                    }
+                } else {
+                    ui.notifications.warn("Нет доступа к сцене или сцена удалена.");
+                }
             } else if (nodeData && nodeData.uuid) {
                 const doc = await fromUuid(nodeData.uuid);
                 if (doc) {
@@ -406,7 +420,6 @@ export class BoardSheet extends BaseActorSheet {
             const n = nodes.find(x => x.id === activeNode);
             if (n) {
                 n.color = chosenColor;
-                this._saveUndoState();
                 await this.actor.update({"system.nodes": nodes});
             }
             html.find('#node-color-picker').hide();
@@ -455,15 +468,22 @@ export class BoardSheet extends BaseActorSheet {
         if (!this.isEditable) return;
         // -----------------------------------------------------
 
-        html.find('.tool-btn').removeClass('active'); 
+        // Переключатель стиля узлов (Круги / Карточки) для текущего листа
+        html.find('.toggle-node-style').click(async ev => {
+            ev.preventDefault();
+            if (isLocked) return;
+            await this.actor.setFlag("kexborn-connections", "nodeStyle", isCardStyle ? "circle" : "card");
+        });
+
+        html.find('.tool-btn[data-tool]').removeClass('active'); 
         html.find(`.tool-btn[data-tool="${this.boardState.tool}"]`).addClass('active');
         html.find('.color-dot').removeClass('active'); 
         html.find(`.color-dot[data-color="${this.boardState.color}"]`).addClass('active');
         html.find('#thread-style').val(this.boardState.style); 
         html.find('#group-shape').val(this.boardState.groupShape);
 
-        html.find('.tool-btn').click(ev => {
-            html.find('.tool-btn').removeClass('active'); 
+        html.find('.tool-btn[data-tool]').click(ev => {
+            html.find('.tool-btn[data-tool]').removeClass('active'); 
             $(ev.currentTarget).addClass('active');
             this.boardState.tool = $(ev.currentTarget).data('tool');
             viewport.removeClass('tool-move tool-draw tool-joint-v tool-joint-h tool-group tool-cut tool-note tool-record').addClass('tool-' + this.boardState.tool);
@@ -480,7 +500,23 @@ export class BoardSheet extends BaseActorSheet {
 
         const getIntersectionLive = (sType, shape, w, h, angle) => {
             if (sType.startsWith('joint')) return 8;
-            if (sType === 'actor' || sType === 'item' || sType === 'journal' || sType === 'record') return 35;
+            if (sType === 'scene') {
+                let hw = 110;
+                let hh = 37;
+                let absCos = Math.abs(Math.cos(angle));
+                let absSin = Math.abs(Math.sin(angle));
+                return Math.min(absCos > 0 ? hw / absCos : Infinity, absSin > 0 ? hh / absSin : Infinity);
+            }
+            if (sType === 'actor' || sType === 'item' || sType === 'journal' || sType === 'record') {
+                if (isCardStyle) {
+                    let hw = 90;
+                    let hh = 26;
+                    let absCos = Math.abs(Math.cos(angle));
+                    let absSin = Math.abs(Math.sin(angle));
+                    return Math.min(absCos > 0 ? hw / absCos : Infinity, absSin > 0 ? hh / absSin : Infinity);
+                }
+                return 35;
+            }
             
             let hw = (w || 100) / 2; 
             let hh = (h || 50) / 2;
@@ -512,6 +548,10 @@ export class BoardSheet extends BaseActorSheet {
                     const sType = sId === nodeId ? curType : sNode.attr('data-type');
                     const tType = tId === nodeId ? curType : tNode.attr('data-type');
 
+                    const conns = this.actor.system.connections || [];
+                    const cData = conns.find(c => c.id === g.data('conn-id'));
+                    const isOrthogonal = cData && cData.style === 'orthogonal';
+
                     let sAngle = angle;
                     let tAngle = angle;
                     
@@ -525,8 +565,8 @@ export class BoardSheet extends BaseActorSheet {
                         sAngle = dx >= 0 ? 0 : Math.PI;
                         tAngle = dx >= 0 ? 0 : Math.PI;
                     } else {
-                        if (sType === 'joint') sAngle = Math.round(sAngle / (Math.PI / 2)) * (Math.PI / 2);
-                        if (tType === 'joint') tAngle = Math.round(tAngle / (Math.PI / 2)) * (Math.PI / 2);
+                        if (sType === 'joint' || isOrthogonal) sAngle = Math.round(sAngle / (Math.PI / 2)) * (Math.PI / 2);
+                        if (tType === 'joint' || isOrthogonal) tAngle = Math.round(tAngle / (Math.PI / 2)) * (Math.PI / 2);
                     }
 
                     const sr = sId === nodeId ? getIntersectionLive(curType, curShape, curW, curH, sAngle) : getIntersectionLive(sType, sNode.attr('data-shape') || 'circle', parseFloat(sNode.attr('data-w')||70), parseFloat(sNode.attr('data-h')||70), sAngle);
@@ -540,45 +580,56 @@ export class BoardSheet extends BaseActorSheet {
                     let trunkDrop = 30;
 
                     if (g.find('path.connection-hitbox').length) {
-                        let isOrthogonal = false;
-                        const conns = this.actor.system.connections;
-                        const cData = conns.find(c => c.id === g.data('conn-id'));
-                        if (cData && cData.style === 'orthogonal') isOrthogonal = true;
-
                         if (isOrthogonal) {
-                            let sMinDist = sType.startsWith('joint') ? 15 : 0;
-                            let tMinDist = tType.startsWith('joint') ? 15 : 0;
+                            let sIsJoint = sType.startsWith('joint');
+                            let tIsJoint = tType.startsWith('joint');
+                            let newPath = "";
 
-                            let cx1 = x1 + Math.cos(sAngle) * sMinDist;
-                            let cy1 = y1 + Math.sin(sAngle) * sMinDist;
-                            let cx2 = x2 - Math.cos(tAngle) * tMinDist;
-                            let cy2 = y2 - Math.sin(tAngle) * tMinDist;
-
-                            if (forceVertical) {
-                                let jointY = sType === 'joint-v' ? sy : ty;
-                                let sDir = sType === 'joint-v' ? Math.sin(sAngle) : -Math.sin(tAngle);
-                                let fixedMidY = jointY + (sDir > 0 ? trunkDrop : -trunkDrop);
-                                g.find('path:not(.connection-hitbox)').attr('d', `M ${x1} ${y1} L ${cx1} ${cy1} L ${cx1} ${fixedMidY} L ${cx2} ${fixedMidY} L ${cx2} ${cy2} L ${x2} ${y2}`);
-                            } else if (forceHorizontal) {
-                                let jointX = sType === 'joint-h' ? sx : tx;
-                                let sDir = sType === 'joint-h' ? Math.cos(sAngle) : -Math.cos(tAngle);
-                                let fixedMidX = jointX + (sDir > 0 ? trunkDrop : -trunkDrop);
-                                g.find('path:not(.connection-hitbox)').attr('d', `M ${x1} ${y1} L ${cx1} ${cy1} L ${fixedMidX} ${cy1} L ${fixedMidX} ${cy2} L ${cx2} ${cy2} L ${x2} ${y2}`);
-                            } else {
-                                let midX = (cx1 + cx2) / 2;
-                                let midY = (cy1 + cy2) / 2;
+                            if (!sIsJoint && !tIsJoint) {
                                 let sIsH = Math.abs(Math.cos(sAngle)) > 0.5;
-                                let tIsH = Math.abs(Math.cos(tAngle)) > 0.5;
-
-                                if (sIsH || tIsH) {
-                                    g.find('path:not(.connection-hitbox)').attr('d', `M ${x1} ${y1} L ${cx1} ${cy1} L ${midX} ${cy1} L ${midX} ${cy2} L ${cx2} ${cy2} L ${x2} ${y2}`);
+                                if (sIsH) {
+                                    let midX = (x1 + x2) / 2;
+                                    newPath = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
                                 } else {
-                                    g.find('path:not(.connection-hitbox)').attr('d', `M ${x1} ${y1} L ${cx1} ${cy1} L ${cx1} ${midY} L ${cx2} ${midY} L ${cx2} ${cy2} L ${x2} ${y2}`);
+                                    let midY = (y1 + y2) / 2;
+                                    newPath = `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`;
+                                }
+                            } else {
+                                let sMinDist = sIsJoint ? 15 : 0;
+                                let tMinDist = tIsJoint ? 15 : 0;
+
+                                let cx1 = x1 + Math.cos(sAngle) * sMinDist;
+                                let cy1 = y1 + Math.sin(sAngle) * sMinDist;
+                                let cx2 = x2 - Math.cos(tAngle) * tMinDist;
+                                let cy2 = y2 - Math.sin(tAngle) * tMinDist;
+
+                                if (forceVertical) {
+                                    let jointY = sType === 'joint-v' ? sy : ty;
+                                    let sDir = sType === 'joint-v' ? Math.sin(sAngle) : -Math.sin(tAngle);
+                                    let fixedMidY = jointY + (sDir > 0 ? trunkDrop : -trunkDrop);
+                                    newPath = `M ${x1} ${y1} L ${cx1} ${cy1} L ${cx1} ${fixedMidY} L ${cx2} ${fixedMidY} L ${cx2} ${cy2} L ${x2} ${y2}`;
+                                } else if (forceHorizontal) {
+                                    let jointX = sType === 'joint-h' ? sx : tx;
+                                    let sDir = sType === 'joint-h' ? Math.cos(sAngle) : -Math.cos(tAngle);
+                                    let fixedMidX = jointX + (sDir > 0 ? trunkDrop : -trunkDrop);
+                                    newPath = `M ${x1} ${y1} L ${cx1} ${cy1} L ${fixedMidX} ${cy1} L ${fixedMidX} ${cy2} L ${cx2} ${cy2} L ${x2} ${y2}`;
+                                } else {
+                                    let midX = (cx1 + cx2) / 2;
+                                    let midY = (cy1 + cy2) / 2;
+                                    let sIsH = Math.abs(Math.cos(sAngle)) > 0.5;
+                                    let tIsH = Math.abs(Math.cos(tAngle)) > 0.5;
+
+                                    if (sIsH || tIsH) {
+                                        newPath = `M ${x1} ${y1} L ${cx1} ${cy1} L ${midX} ${cy1} L ${midX} ${cy2} L ${cx2} ${cy2} L ${x2} ${y2}`;
+                                    } else {
+                                        newPath = `M ${x1} ${y1} L ${cx1} ${cy1} L ${cx1} ${midY} L ${cx2} ${midY} L ${cx2} ${cy2} L ${x2} ${y2}`;
+                                    }
                                 }
                             }
+                            g.find('path').attr('d', newPath);
                         }
                     } else {
-                        g.find('line:not(.connection-hitbox)').attr({x1, y1, x2, y2});
+                        g.find('line').attr({x1, y1, x2, y2});
                     }
                     
                     const label = viewport.find(`.connection-label[data-conn-id="${g.data('conn-id')}"]`);
@@ -619,20 +670,16 @@ export class BoardSheet extends BaseActorSheet {
                     const angle = Math.atan2(coords.y - initialY, coords.x - initialX);
                     
                     let drawAngle = angle;
-                    let targetAngle = angle;
 
                     let forceVertical = type === 'joint-v';
                     let forceHorizontal = type === 'joint-h';
 
                     if (forceVertical) {
                         drawAngle = (coords.y - initialY) >= 0 ? Math.PI / 2 : -Math.PI / 2;
-                        targetAngle = drawAngle;
                     } else if (forceHorizontal) {
                         drawAngle = (coords.x - initialX) >= 0 ? 0 : Math.PI;
-                        targetAngle = drawAngle;
                     } else if (type === 'joint' || isOrthogonal) {
                         drawAngle = Math.round(drawAngle / (Math.PI / 2)) * (Math.PI / 2);
-                        targetAngle = drawAngle;
                     }
 
                     const r = getIntersectionLive(type, shape, initialW, initialH, drawAngle);
@@ -642,8 +689,14 @@ export class BoardSheet extends BaseActorSheet {
                     if (isOrthogonal) {
                         let isJointNode = type.startsWith('joint');
                         if (!isJointNode) {
-                            let midY = (sY + coords.y) / 2;
-                            elDraw.attr('d', `M ${sX} ${sY} L ${sX} ${midY} L ${coords.x} ${midY} L ${coords.x} ${coords.y}`);
+                            let sIsH = Math.abs(Math.cos(drawAngle)) > 0.5;
+                            if (sIsH) {
+                                let midX = (sX + coords.x) / 2;
+                                elDraw.attr('d', `M ${sX} ${sY} L ${midX} ${sY} L ${midX} ${coords.y} L ${coords.x} ${coords.y}`);
+                            } else {
+                                let midY = (sY + coords.y) / 2;
+                                elDraw.attr('d', `M ${sX} ${sY} L ${sX} ${midY} L ${coords.x} ${midY} L ${coords.x} ${coords.y}`);
+                            }
                         } else {
                             let minDist = 15;
                             let trunkDrop = 30;
@@ -664,7 +717,7 @@ export class BoardSheet extends BaseActorSheet {
                                     elDraw.attr('d', `M ${sX} ${sY} L ${cx1} ${cy1} L ${midX} ${cy1} L ${midX} ${coords.y} L ${coords.x} ${coords.y}`);
                                 } else {
                                     let midY = (cy1 + coords.y) / 2;
-                                    elDraw.attr('d', `M ${sX} ${sY} L ${cx1} ${cy1} L ${cx1} ${midY} L ${cx2} ${midY} L ${coords.x} ${coords.y}`);
+                                    elDraw.attr('d', `M ${sX} ${sY} L ${cx1} ${cy1} L ${cx1} ${midY} L ${coords.x} ${midY} L ${coords.x} ${coords.y}`);
                                 }
                             }
                         }
@@ -697,7 +750,6 @@ export class BoardSheet extends BaseActorSheet {
                             } else {
                                 conns.push(newConnData);
                             }
-                            this._saveUndoState();
                             await this.actor.update({"system.connections": conns});
                         }
                     }
@@ -731,13 +783,17 @@ export class BoardSheet extends BaseActorSheet {
                 });
 
                 let isDraggingNode = false;
+                this._wasDragging = false;
                 const startCoords = getCanvasCoords(ev);
                 
                 const onMove = e => {
                     const curCoords = getCanvasCoords(e);
                     const dx = curCoords.x - startCoords.x; 
                     const dy = curCoords.y - startCoords.y;
-                    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) isDraggingNode = true;
+                    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+                        isDraggingNode = true;
+                        this._wasDragging = true;
+                    }
                     
                     initialPositions.forEach(p => {
                         const nx = p.x + dx; 
@@ -764,7 +820,6 @@ export class BoardSheet extends BaseActorSheet {
                                 n.y = Math.round(p.y + dy); 
                             }
                         });
-                        this._saveUndoState();
                         await this.actor.update({"system.nodes": nodes});
                     }
                 };
@@ -835,7 +890,6 @@ export class BoardSheet extends BaseActorSheet {
                 };
                 const nodes = Array.from(this.actor.system.nodes || []); 
                 nodes.push(newJoint); 
-                this._saveUndoState();
                 this.actor.update({"system.nodes": nodes});
             }
             else if (this.boardState.tool === 'group') {
@@ -876,7 +930,6 @@ export class BoardSheet extends BaseActorSheet {
                         };
                         const nodes = Array.from(this.actor.system.nodes || []); 
                         nodes.push(newGroup); 
-                        this._saveUndoState();
                         await this.actor.update({"system.nodes": nodes});
                     }
                 };
@@ -900,7 +953,6 @@ export class BoardSheet extends BaseActorSheet {
                 };
                 const nodes = Array.from(this.actor.system.nodes || []); 
                 nodes.push(newNode); 
-                this._saveUndoState();
                 this.actor.update({"system.nodes": nodes});
             }
         });
@@ -915,7 +967,6 @@ export class BoardSheet extends BaseActorSheet {
             if (n) {
                 const statuses = ["none", "dead", "unknown", "crossed", "check"];
                 n.status = statuses[(statuses.indexOf(n.status || "none") + 1) % statuses.length];
-                this._saveUndoState();
                 await this.actor.update({"system.nodes": nodes});
             }
         });
@@ -928,7 +979,6 @@ export class BoardSheet extends BaseActorSheet {
             
             if (this.boardState.tool === 'cut') {
                 const newConns = this.actor.system.connections.filter(c => c.id !== connId); 
-                this._saveUndoState();
                 await this.actor.update({"system.connections": newConns});
             } else if (this.boardState.tool === 'note') {
                 const conn = this.actor.system.connections.find(c => c.id === connId); 
@@ -956,7 +1006,6 @@ export class BoardSheet extends BaseActorSheet {
                                 const c = conns.find(x => x.id === connId);
                                 if (c) { 
                                     c.label = dHtml.find('#conn-label').val(); 
-                                    this._saveUndoState();
                                     await this.actor.update({"system.connections": conns}); 
                                 }
                             }
@@ -968,7 +1017,6 @@ export class BoardSheet extends BaseActorSheet {
                                 const c = conns.find(x => x.id === connId);
                                 if (c) { 
                                     c.label = ""; 
-                                    this._saveUndoState();
                                     await this.actor.update({"system.connections": conns}); 
                                 }
                             }
@@ -1028,7 +1076,6 @@ export class BoardSheet extends BaseActorSheet {
                     if (n) { 
                         n.width = parseFloat(nodeEl.attr('data-w')); 
                         n.height = parseFloat(nodeEl.attr('data-h')); 
-                        this._saveUndoState();
                         await this.actor.update({"system.nodes": nodes}); 
                     }
                 }
@@ -1043,7 +1090,6 @@ export class BoardSheet extends BaseActorSheet {
             const nodeId = $(ev.currentTarget).closest('.board-node').data("node-id");
             const newNodes = this.actor.system.nodes.filter(n => n.id !== nodeId);
             const newConns = (this.actor.system.connections || []).filter(c => c.sourceId !== nodeId && c.targetId !== nodeId);
-            this._saveUndoState();
             await this.actor.update({ "system.nodes": newNodes, "system.connections": newConns });
         });
 
@@ -1076,7 +1122,6 @@ export class BoardSheet extends BaseActorSheet {
                             const n = nodes.find(x => x.id === nodeId);
                             if (n) { 
                                 n.name = dHtml.find('#group-name').val(); 
-                                this._saveUndoState();
                                 await this.actor.update({"system.nodes": nodes}); 
                             }
                         }
@@ -1101,7 +1146,7 @@ export class BoardSheet extends BaseActorSheet {
             return false; 
         }
         
-        if (["Actor", "Item", "JournalEntry"].includes(data.type)) {
+        if (["Actor", "Item", "JournalEntry", "Scene"].includes(data.type)) {
             const droppedDoc = await fromUuid(data.uuid);
             if (!droppedDoc) return;
             
@@ -1121,14 +1166,22 @@ export class BoardSheet extends BaseActorSheet {
                 nodeType = "journal";
                 defaultImg = "icons/svg/book.svg";
             }
+            if (data.type === "Scene") {
+                nodeType = "scene";
+                defaultImg = "icons/svg/map.svg";
+            }
+
+            const nodeImg = data.type === "Scene"
+                ? (droppedDoc.thumb || droppedDoc.background?.src || defaultImg)
+                : (droppedDoc.img || defaultImg);
 
             const newNode = {
                 id: foundry.utils.randomID(10), 
                 type: nodeType, 
-                shape: "circle", 
+                shape: data.type === "Scene" ? "rect" : "circle", 
                 uuid: droppedDoc.uuid,
                 name: droppedDoc.name, 
-                img: droppedDoc.img || defaultImg, 
+                img: nodeImg, 
                 status: "none",
                 x: Math.round(x), 
                 y: Math.round(y),
@@ -1137,7 +1190,6 @@ export class BoardSheet extends BaseActorSheet {
             
             const currentNodes = Array.from(this.actor.system.nodes || []);
             currentNodes.push(newNode); 
-            this._saveUndoState();
             await this.actor.update({"system.nodes": currentNodes});
         }
     }

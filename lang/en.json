@@ -84,5 +84,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "Connection Tree Node Style",
+  "KEXBORN.SettingsNodeStyleHint": "Choose how characters are displayed on the Connection Tree: classic circles or cards.",
+  "KEXBORN.NodeStyleCircle": "Circles (Portrait with label below)",
+  "KEXBORN.NodeStyleCard": "Cards (Portrait on left, name on right)",
+
+  "KEXBORN.ModuleVersion": "Module version",
+  "KEXBORN.InfoEmailHint": "for bug reports, suggestions, and feedback",
+  "KEXBORN.InfoBoostyHint": "support development on Boosty",
+  "KEXBORN.InfoReadmeError": "README_LANGUAGES.txt was not found in the module folder."
 }

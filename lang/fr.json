@@ -44,7 +44,7 @@
   "KEXBORN.Details": "Détails",
   "KEXBORN.ColumnConfig": "Configuration de la colonne",
   "KEXBORN.ShortDescPlaceholder": "Courte description...",
-  "KEXBORN.ExcludeFromRating": "Excluir du classement",
+  "KEXBORN.ExcludeFromRating": "Exclure du classement",
   "KEXBORN.DragActorsHere": "Glissez et déposez des personnages (Acteurs) depuis la barre latérale ici pour les ajouter au classement.",
   "KEXBORN.WarnUnlock": "Déverrouillez la fiche (cadenas) pour ajouter des acteurs.",
   "KEXBORN.WarnAlreadyInRating": "est déjà dans ce classement.",
@@ -77,5 +77,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "Style des nœuds de l'Arbre",
+  "KEXBORN.SettingsNodeStyleHint": "Choisissez l'affichage des personnages dans l'Arbre de Connexions : cercles classiques ou cartes.",
+  "KEXBORN.NodeStyleCircle": "Cercles (Portrait et nom en dessous)",
+  "KEXBORN.NodeStyleCard": "Cartes (Portrait à gauche, nom à droite)",
+
+  "KEXBORN.ModuleVersion": "Version du module",
+  "KEXBORN.InfoEmailHint": "pour les rapports de bugs, suggestions et retours",
+  "KEXBORN.InfoBoostyHint": "soutenir le développement sur Boosty",
+  "KEXBORN.InfoReadmeError": "Le fichier README_LANGUAGES.txt est introuvable dans le dossier du module."
 }

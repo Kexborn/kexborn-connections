@@ -32,7 +32,7 @@
   "KEXBORN.ColorGray": "Szary",
   "KEXBORN.ColorBlack": "Czarny",
   "KEXBORN.ColorDefault": "Domyślny kolor stylu",
-  "KEXBORN.ShowPortrait": "Porträt",
+  "KEXBORN.ShowPortrait": "Portret",
   "KEXBORN.ShowSheet": "Karta Postaci",
   "KEXBORN.OptionsRMB": "Opcje (PPM)",
   "KEXBORN.CycleStatus": "Zmień status (Żywy/Martwy/Nieznany)",
@@ -77,5 +77,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "Styl węzłów Drzewa",
+  "KEXBORN.SettingsNodeStyleHint": "Wybierz sposób wyświetlania postaci na Drzewie Powiązań: klasyczne koła lub karty.",
+  "KEXBORN.NodeStyleCircle": "Koła (Portret i nazwa poniżej)",
+  "KEXBORN.NodeStyleCard": "Karty (Portret po lewej, nazwa po prawej)",
+
+  "KEXBORN.ModuleVersion": "Wersja modułu",
+  "KEXBORN.InfoEmailHint": "do zgłaszania błędów, sugestii i opinii",
+  "KEXBORN.InfoBoostyHint": "wesprzyj rozwój na Boosty",
+  "KEXBORN.InfoReadmeError": "Nie znaleziono pliku README_LANGUAGES.txt w folderze modułu."
 }

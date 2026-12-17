@@ -77,5 +77,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "关系树节点样式",
+  "KEXBORN.SettingsNodeStyleHint": "选择角色在关系树上的显示方式：经典圆形或卡片。",
+  "KEXBORN.NodeStyleCircle": "圆形（肖像与下方名称）",
+  "KEXBORN.NodeStyleCard": "卡片（左侧肖像，右侧名称）",
+
+  "KEXBORN.ModuleVersion": "模块版本",
+  "KEXBORN.InfoEmailHint": "用于错误报告、建议和反馈",
+  "KEXBORN.InfoBoostyHint": "在 Boosty 上支持开发",
+  "KEXBORN.InfoReadmeError": "在模块文件夹中未找到 README_LANGUAGES.txt 文件。"
 }

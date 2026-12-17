@@ -84,5 +84,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "Стиль узлов Древа",
+  "KEXBORN.SettingsNodeStyleHint": "Выберите отображение персонажей на Древе связей: классические круги или карточки.",
+  "KEXBORN.NodeStyleCircle": "Круги (Портрет и имя снизу)",
+  "KEXBORN.NodeStyleCard": "Карточки (Портрет слева, имя справа)",
+
+  "KEXBORN.ModuleVersion": "Версия модуля",
+  "KEXBORN.InfoEmailHint": "для багрепортов, предложений и обратной связи",
+  "KEXBORN.InfoBoostyHint": "поддержать разработку на Boosty",
+  "KEXBORN.InfoReadmeError": "Файл README_LANGUAGES.txt не найден в папке модуля."
 }

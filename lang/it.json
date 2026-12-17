@@ -19,7 +19,7 @@
   "KEXBORN.StyleDouble": "═ Doppia",
   "KEXBORN.StyleDashed": "╍ Tratteggiata",
   "KEXBORN.StyleChain": "⛓ Catena",
-  "KEXBORN.StyleWavy": "〰 Ondulada",
+  "KEXBORN.StyleWavy": "〰 Ondulata",
   "KEXBORN.StyleOrthogonal": "⏢ Albero (Ortogonale)",
   "KEXBORN.ColorRed": "Rosso",
   "KEXBORN.ColorOrange": "Arancione",
@@ -77,5 +77,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "Stile dei nodi dell'Albero",
+  "KEXBORN.SettingsNodeStyleHint": "Scegli come visualizzare i personaggi nell'Albero delle Connessioni: cerchi classici o schede.",
+  "KEXBORN.NodeStyleCircle": "Cerchi (Ritratto con nome sotto)",
+  "KEXBORN.NodeStyleCard": "Schede (Ritratto a sinistra, nome a destra)",
+
+  "KEXBORN.ModuleVersion": "Versione del modulo",
+  "KEXBORN.InfoEmailHint": "per segnalazioni di bug, suggerimenti e feedback",
+  "KEXBORN.InfoBoostyHint": "supporta lo sviluppo su Boosty",
+  "KEXBORN.InfoReadmeError": "Il file README_LANGUAGES.txt non è stato trovato nella cartella del modulo."
 }

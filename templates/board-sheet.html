@@ -72,7 +72,7 @@
             <option value="triangle">{{localize 'KEXBORN.ShapeTriangle'}}</option>
         </select>
 
-        <div style="width: 1px; height: 24px; background: var(--kbm-border-subtle); margin: 0 10px;"></div>
+        <div style="width: 1px; height: 24px; background: var(--kbm-border-subtle); margin: 0 5px;"></div>
 
         <select id="thread-style" class="config-select">
             <option value="solid">{{localize 'KEXBORN.StyleSolid'}}</option>
@@ -82,7 +82,8 @@
             <option value="wavy">{{localize 'KEXBORN.StyleWavy'}}</option>
             <option value="orthogonal">{{localize 'KEXBORN.StyleOrthogonal'}}</option>
         </select>
-        <div style="display: flex; gap: 6px; align-items: center; padding-left: 10px;">
+
+        <div style="display: flex; gap: 6px; align-items: center; padding-left: 5px;">
             <div class="color-dot" data-color="#ff4757" style="background: #ff4757;" title="{{localize 'KEXBORN.ColorRed'}}"></div>
             <div class="color-dot" data-color="#ffa502" style="background: #ffa502;" title="{{localize 'KEXBORN.ColorOrange'}}"></div>
             <div class="color-dot" data-color="#eccc68" style="background: #eccc68;" title="{{localize 'KEXBORN.ColorYellow'}}"></div>
@@ -93,6 +94,14 @@
             <div class="color-dot active" data-color="#ffffff" style="background: #ffffff;" title="{{localize 'KEXBORN.ColorWhite'}}"></div>
             <div class="color-dot" data-color="#747d8c" style="background: #747d8c;" title="{{localize 'KEXBORN.ColorGray'}}"></div>
             <div class="color-dot" data-color="#1a1a1a" style="background: #1a1a1a;" title="{{localize 'KEXBORN.ColorBlack'}}"></div>
+        </div>
+
+        <div style="width: 1px; height: 24px; background: var(--kbm-border-subtle); margin: 0 5px;"></div>
+
+        <div style="display: flex; gap: 5px; flex: 0 0 auto;">
+            <button type="button" class="tool-btn toggle-node-style {{#if isCardStyle}}active{{/if}}" style="width: auto; flex: 0 0 auto;" title="{{#if isCardStyle}}{{localize 'KEXBORN.NodeStyleCard'}}{{else}}{{localize 'KEXBORN.NodeStyleCircle'}}{{/if}}">
+                <i class="fas {{#if isCardStyle}}fa-id-card{{else}}fa-user-circle{{/if}}"></i>
+            </button>
         </div>
     </div>
     {{/unless}}
@@ -107,7 +116,7 @@
                 </button>
                 <button type="button" id="show-sheet-btn" style="width: 100%; background: var(--kbm-input-bg); color: var(--kbm-input-text); border: 1px solid var(--kbm-border-subtle); border-radius: 4px; padding: 6px; cursor: pointer; font-size: 13px; font-family: var(--kbm-font-body); display: flex; align-items: center; justify-content: center; gap: 6px;">
                     <i class="fas fa-file-alt"></i> {{localize 'KEXBORN.ShowSheet'}}
-            </button>
+                </button>
             </div>
             <div style="width: 100%; height: 1px; background: var(--kbm-border-subtle); margin-bottom: 2px;"></div>
             <div class="picker-dot" data-color="default" style="width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid #888; background: repeating-linear-gradient(45deg, transparent, transparent 5px, #555 5px, #555 10px);" title="{{localize 'KEXBORN.ColorDefault'}}"></div>
@@ -213,29 +222,74 @@
                 {{/if}}
 
                 {{#if this.isActorLike}}
-                <!-- ПИНЫ (АКТЕРЫ, ПРЕДМЕТЫ, ЖУРНАЛЫ, ЗАПИСИ) -->
+                <!-- ПИНЫ (АКТЕРЫ, ПРЕДМЕТЫ, ЖУРНАЛЫ, ЗАПИСИ, СЦЕНЫ) -->
                 <div class="board-node {{#if this.isDead}}status-dead{{/if}} {{#if this.isCrossed}}status-crossed{{/if}} {{#if this.isUnknown}}status-unknown{{/if}} {{#if this.isCheck}}status-check{{/if}}" data-node-id="{{this.id}}" data-type="{{this.type}}" data-x="{{this.x}}" data-y="{{this.y}}" style="position: absolute; left: {{this.x}}px; top: {{this.y}}px; pointer-events: none;">
-                    
-                    <div class="node-portrait" style="position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 3px solid {{#if this.isDefaultColor}}var(--kbm-border){{else}}{{this.color}}{{/if}}; box-shadow: 0 4px 10px rgba(0,0,0,0.6); background: var(--kbm-bg-color); pointer-events: auto; {{#unless ../isLocked}}cursor: grab;{{/unless}}">
-                        <img src="{{this.img}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: none; margin: 0; padding: 0;" title="{{this.name}}"/>
-                        
-                        <!-- ИКОНКИ СТАТУСОВ -->
-                        {{#if this.isDead}}<i class="fas fa-skull status-icon"></i>{{/if}}
-                        {{#if this.isUnknown}}<i class="fas fa-question status-icon" style="color: var(--kbm-text);"></i>{{/if}}
-                        {{#if this.isCrossed}}<i class="fas fa-times status-icon"></i>{{/if}}
-                        {{#if this.isCheck}}<i class="fas fa-check status-icon" style="color: #2ed573; text-shadow: 0 0 5px #000;"></i>{{/if}}
+
+                    {{#if this.isScene}}
+                    <!-- СЦЕНА (ВСЕГДА ПРЯМОУГОЛЬНИК КАК В ПАНЕЛИ СЦЕН) -->
+                    <div class="node-portrait node-scene" style="position: absolute; left: -110px; top: -37px; width: 220px; height: 74px; box-sizing: border-box; border-radius: 6px; border: 2px solid {{#if this.isDefaultColor}}var(--kbm-border){{else}}{{this.color}}{{/if}}; box-shadow: 0 4px 10px rgba(0,0,0,0.6); background: #111; pointer-events: auto; {{#unless ../isLocked}}cursor: grab;{{/unless}}">
+                        <div style="position: relative; width: 100%; height: 100%; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                            <img src="{{this.img}}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: none; margin: 0; padding: 0; display: block;" title="{{this.name}}"/>
+                            <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0.25) 100%); pointer-events: none;"></div>
+                            <span style="position: relative; z-index: 2; padding: 4px 10px; text-align: center; font-weight: bold; font-size: 15px; font-family: var(--kbm-font-header); line-height: 1.2; color: #ffffff; text-shadow: 0 0 6px #000, 1px 1px 3px #000; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; pointer-events: none;">
+                                {{this.name}}
+                            </span>
+                            {{#if this.isDead}}<i class="fas fa-skull status-icon"></i>{{/if}}
+                            {{#if this.isUnknown}}<i class="fas fa-question status-icon" style="color: #fff;"></i>{{/if}}
+                            {{#if this.isCrossed}}<i class="fas fa-times status-icon"></i>{{/if}}
+                            {{#if this.isCheck}}<i class="fas fa-check status-icon" style="color: #2ed573; text-shadow: 0 0 5px #000;"></i>{{/if}}
+                        </div>
 
                         {{#unless ../isLocked}}
-                        <a class="cycle-status" title="{{localize 'KEXBORN.CycleStatus'}}"><i class="fas fa-tag"></i></a>
-                        <a class="delete-node" style="position: absolute; top: -5px; right: -5px; background: var(--kbm-danger); color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; cursor: pointer; border: 1px solid var(--kbm-border); box-shadow: 0 2px 4px rgba(0,0,0,0.5);"><i class="fas fa-times"></i></a>
+                        <a class="cycle-status" title="{{localize 'KEXBORN.CycleStatus'}}" style="top: -8px; left: -8px;"><i class="fas fa-tag"></i></a>
+                        <a class="delete-node" style="position: absolute; top: -8px; right: -8px; background: var(--kbm-danger); color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; cursor: pointer; border: 1px solid var(--kbm-border); box-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 10;"><i class="fas fa-times"></i></a>
                         {{/unless}}
                     </div>
-                    
-                    <div style="position: absolute; top: 38px; left: -75px; width: 150px; text-align: center; pointer-events: auto;">
-                        <span class="{{#if this.isRecord}}record-name{{/if}}" style="display: inline-block; font-weight: bold; font-size: 13px; font-family: var(--kbm-font-header); line-height: 1.2; color: var(--kbm-text); background: var(--kbm-bg-color); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--kbm-border-subtle); box-shadow: 0 2px 5px rgba(0,0,0,0.5); {{#if this.isRecord}}cursor: pointer;{{/if}}">
-                            {{this.name}}
-                        </span>
-                    </div>
+                    {{else}}
+                        {{#if ../isCardStyle}}
+                        <!-- СТИЛЬ КАРТОЧКИ (ПОРТРЕТ СЛЕВА, ИМЯ СПРАВА) -->
+                        <div class="node-portrait node-card" style="position: absolute; left: -90px; top: -26px; width: 180px; height: 52px; box-sizing: border-box; border-radius: 6px; border: 2px solid {{#if this.isDefaultColor}}var(--kbm-border){{else}}{{this.color}}{{/if}}; box-shadow: 0 4px 10px rgba(0,0,0,0.6); background: var(--kbm-bg-color); display: flex; align-items: center; pointer-events: auto; {{#unless ../isLocked}}cursor: grab;{{/unless}}">
+                            <div style="position: relative; width: 48px; height: 48px; flex: 0 0 48px; border-radius: 4px 0 0 4px; overflow: hidden; border-right: 1px solid var(--kbm-border-subtle); background: #000;">
+                                <img src="{{this.img}}" style="width: 100%; height: 100%; object-fit: cover; border: none; margin: 0; padding: 0; display: block;" title="{{this.name}}"/>
+                                {{#if this.isDead}}<i class="fas fa-skull status-icon" style="font-size: 24px;"></i>{{/if}}
+                                {{#if this.isUnknown}}<i class="fas fa-question status-icon" style="font-size: 24px; color: var(--kbm-text);"></i>{{/if}}
+                                {{#if this.isCrossed}}<i class="fas fa-times status-icon" style="font-size: 32px;"></i>{{/if}}
+                                {{#if this.isCheck}}<i class="fas fa-check status-icon" style="font-size: 24px; color: #2ed573; text-shadow: 0 0 5px #000;"></i>{{/if}}
+                            </div>
+                            <div style="flex: 1; min-width: 0; padding: 4px 8px; display: flex; align-items: center; height: 100%; overflow: hidden;">
+                                <span class="{{#if this.isRecord}}record-name{{/if}}" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; font-weight: bold; font-size: 13px; font-family: var(--kbm-font-header); line-height: 1.2; color: var(--kbm-text); {{#if this.isRecord}}cursor: pointer;{{/if}}">
+                                    {{this.name}}
+                                </span>
+                            </div>
+
+                            {{#unless ../isLocked}}
+                            <a class="cycle-status" title="{{localize 'KEXBORN.CycleStatus'}}" style="top: -8px; left: -8px;"><i class="fas fa-tag"></i></a>
+                            <a class="delete-node" style="position: absolute; top: -8px; right: -8px; background: var(--kbm-danger); color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; cursor: pointer; border: 1px solid var(--kbm-border); box-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 10;"><i class="fas fa-times"></i></a>
+                            {{/unless}}
+                        </div>
+                        {{else}}
+                        <!-- КЛАССИЧЕСКИЙ КРУГ -->
+                        <div class="node-portrait" style="position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 3px solid {{#if this.isDefaultColor}}var(--kbm-border){{else}}{{this.color}}{{/if}}; box-shadow: 0 4px 10px rgba(0,0,0,0.6); background: var(--kbm-bg-color); pointer-events: auto; {{#unless ../isLocked}}cursor: grab;{{/unless}}">
+                            <img src="{{this.img}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: none; margin: 0; padding: 0;" title="{{this.name}}"/>
+                            
+                            {{#if this.isDead}}<i class="fas fa-skull status-icon"></i>{{/if}}
+                            {{#if this.isUnknown}}<i class="fas fa-question status-icon" style="color: var(--kbm-text);"></i>{{/if}}
+                            {{#if this.isCrossed}}<i class="fas fa-times status-icon"></i>{{/if}}
+                            {{#if this.isCheck}}<i class="fas fa-check status-icon" style="color: #2ed573; text-shadow: 0 0 5px #000;"></i>{{/if}}
+
+                            {{#unless ../isLocked}}
+                            <a class="cycle-status" title="{{localize 'KEXBORN.CycleStatus'}}"><i class="fas fa-tag"></i></a>
+                            <a class="delete-node" style="position: absolute; top: -5px; right: -5px; background: var(--kbm-danger); color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; cursor: pointer; border: 1px solid var(--kbm-border); box-shadow: 0 2px 4px rgba(0,0,0,0.5);"><i class="fas fa-times"></i></a>
+                            {{/unless}}
+                        </div>
+                        
+                        <div style="position: absolute; top: 38px; left: -75px; width: 150px; text-align: center; pointer-events: auto;">
+                            <span class="{{#if this.isRecord}}record-name{{/if}}" style="display: inline-block; font-weight: bold; font-size: 13px; font-family: var(--kbm-font-header); line-height: 1.2; color: var(--kbm-text); background: var(--kbm-bg-color); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--kbm-border-subtle); box-shadow: 0 2px 5px rgba(0,0,0,0.5); {{#if this.isRecord}}cursor: pointer;{{/if}}">
+                                {{this.name}}
+                            </span>
+                        </div>
+                        {{/if}}
+                    {{/if}}
                 </div>
                 {{/if}}
 

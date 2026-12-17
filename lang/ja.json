@@ -77,5 +77,15 @@
   "KEXBORN.ThemeScifiViolet": "Sci-Fi ⦁ Violet",
   "KEXBORN.ThemeScifiGrey": "Sci-Fi ⦁ Grey",
   "KEXBORN.ThemeUniversal": "Universal ⦁ Light",
-  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark"
+  "KEXBORN.ThemeUniversalDark": "Universal ⦁ Dark",
+
+  "KEXBORN.SettingsNodeStyleName": "関係ツリーのノードスタイル",
+  "KEXBORN.SettingsNodeStyleHint": "関係ツリーでのキャラクターの表示方法を選択します（クラシックな円形またはカード）。",
+  "KEXBORN.NodeStyleCircle": "円形（ポートレートと下に名前）",
+  "KEXBORN.NodeStyleCard": "カード（左にポートレート、右に名前）",
+
+  "KEXBORN.ModuleVersion": "モジュールバージョン",
+  "KEXBORN.InfoEmailHint": "バグ報告、提案、フィードバック用",
+  "KEXBORN.InfoBoostyHint": "Boostyで開発を支援する",
+  "KEXBORN.InfoReadmeError": "モジュールフォルダ内に README_LANGUAGES.txt が見つかりませんでした。"
 }
